@@ -1,6 +1,9 @@
 
 const express = require("express");
 const mineflayer = require("@wp2508/mineflayer");
+log(`Mineflayer version: ${
+  require("@wp2508/mineflayer/package.json").version
+}`);
 
 const app = express();
 app.use(express.json());
