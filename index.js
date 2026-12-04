@@ -94,12 +94,12 @@ function createBot(username) {
     throw new Error("MC_HOST atau MC_PASSWORD belum diatur.");
   }
 
- const bot = mineflayer.createBot({
+const bot = mineflayer.createBot({
   host: MC_HOST,
   port: MC_PORT,
   username,
   auth: "offline",
-  version: "26.3",
+  version: "1.21.11",
   hideErrors: false
 });
 
