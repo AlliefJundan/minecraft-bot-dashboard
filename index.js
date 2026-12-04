@@ -108,6 +108,22 @@ function createBot(username) {
     busy: true
   };
 
+  bot.on("connect", () => {
+  log(`${username}: TCP connection established.`);
+});
+
+bot.on("login", () => {
+  log(`${username}: Minecraft login event received.`);
+});
+
+bot.on("kicked", (reason) => {
+  log(`${username}: KICKED: ${JSON.stringify(reason)}`);
+});
+
+bot.on("end", (reason) => {
+  log(`${username}: END: ${reason}`);
+});
+  
   bot.once("spawn", () => {
     states[username].connected = true;
     states[username].status = "Terhubung";
