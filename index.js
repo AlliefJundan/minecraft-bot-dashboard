@@ -114,16 +114,19 @@ function createBot(username) {
     log(`${username} berhasil masuk ke server.`);
   });
 
-  bot.on("end", () => {
-    states[username] = {
-      status: "Terputus",
-      connected: false,
-      loggedIn: false,
-      busy: false
-    };
-    log(`${username} terputus.`);
-    if (bots[username] === bot) bots[username] = null;
-  });
+bot.on("end", (reason) => {
+  log(`${username} disconnect reason: ${reason || "Tidak ada alasan dari server"}`);
+
+  states[username] = {
+    status: "Terputus",
+    connected: false,
+    loggedIn: false,
+    busy: false
+  };
+
+  log(`${username} terputus.`);
+  if (bots[username] === bot) bots[username] = null;
+});
 
   bot.on("error", error => {
     log(`${username}: ${error.message}`);
