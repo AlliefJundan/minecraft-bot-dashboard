@@ -129,8 +129,8 @@ bot.on("end", (reason) => {
 });
 
   bot.on("error", error => {
-    log(`${username}: ${error.message}`);
-  });
+  log(`${username} ERROR: ${error.stack || error.message}`);
+});
 
   bot.on("messagestr", message => {
     if (message) log(`[${username}] ${message}`);
