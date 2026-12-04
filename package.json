@@ -9,6 +9,6 @@
   },
   "dependencies": {
     "express": "^5.1.0",
-    "mineflayer": "^4.31.0"
+  "@wp2508/mineflayer": "4.42.10"
   }
 }
