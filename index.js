@@ -99,7 +99,7 @@ function createBot(username) {
   port: MC_PORT,
   username,
   auth: "offline",
-  version: false,
+  version: "26.3",
   hideErrors: false
 });
 
