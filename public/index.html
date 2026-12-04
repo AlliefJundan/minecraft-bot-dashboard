@@ -3,30 +3,25 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Minecraft Bot Dashboard</title>
+
   <style>
     * { box-sizing: border-box; }
 
     body {
       margin: 0;
-      padding: 25px;
+      padding: 24px;
       background: #10151f;
       color: #f1f5f9;
       font-family: Arial, sans-serif;
     }
 
-    .container {
-      max-width: 850px;
-      margin: auto;
-    }
+    .container { max-width: 850px; margin: auto; }
 
     h1 { margin-bottom: 5px; }
 
-    .subtitle {
-      color: #94a3b8;
-      margin-bottom: 25px;
-    }
+    .subtitle { color: #94a3b8; margin-bottom: 25px; }
 
     .card {
       background: #1c2635;
@@ -36,19 +31,14 @@
       margin-bottom: 15px;
     }
 
-    .bot {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      border-bottom: 1px solid #334155;
-      padding: 14px 0;
-    }
-
-    .bot:last-child { border: none; }
-
-    .status {
-      color: #fbbf24;
-      font-size: 13px;
+    input {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #475569;
+      border-radius: 7px;
+      background: #0f172a;
+      color: white;
+      margin: 8px 0;
     }
 
     button {
@@ -62,74 +52,250 @@
     }
 
     button:hover { opacity: .85; }
+    button:disabled { opacity: .5; cursor: wait; }
 
-    .danger { background: #dc2626; }
     .green { background: #16a34a; }
+    .red { background: #dc2626; }
+    .gray { background: #475569; }
+
+    .bot {
+      padding: 15px 0;
+      border-bottom: 1px solid #334155;
+    }
+
+    .bot:last-child { border: none; }
+
+    .bot-header {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .status {
+      color: #fbbf24;
+      font-size: 13px;
+      text-align: right;
+    }
 
     #logs {
       background: #0b1220;
       border-radius: 8px;
       padding: 12px;
-      min-height: 100px;
+      min-height: 130px;
+      max-height: 300px;
+      overflow-y: auto;
       white-space: pre-wrap;
       color: #a7f3d0;
-      font-size: 13px;
+      font-size: 12px;
     }
+
+    .hidden { display: none; }
+    .error { color: #f87171; }
+    .muted { color: #94a3b8; font-size: 13px; }
   </style>
 </head>
+
 <body>
-  <main class="container">
-    <h1>⛏ Minecraft Bot Dashboard</h1>
-    <p class="subtitle">Kontrol bot Minecraft dari mana saja.</p>
+<main class="container">
+
+  <h1>⛏ Minecraft Bot Dashboard</h1>
+  <p class="subtitle">Kontrol bot Minecraft melalui browser.</p>
+
+  <section id="login-card" class="card">
+    <h2>Login Dashboard</h2>
+    <p class="muted">Masukkan password dashboard.</p>
+
+    <form id="login-form">
+      <input id="password" type="password"
+        placeholder="Password dashboard" required>
+      <button type="submit">Login</button>
+    </form>
+
+    <p id="login-error" class="error"></p>
+  </section>
+
+  <div id="dashboard" class="hidden">
 
     <section class="card">
-      <h2>Bot Status</h2>
+      <h2>Kontrol Semua Bot</h2>
+      <button onclick="command('login','all')">Login All</button>
+      <button class="green" onclick="command('fixgens','all')">FixGens All</button>
+      <button onclick="command('is-chat','all')">IS Chat All</button>
+      <button class="red" onclick="command('disconnect','all')">
+        Disconnect All
+      </button>
+    </section>
+
+    <section class="card">
+      <h2>Status Bot</h2>
       <div id="bot-list">Memuat status...</div>
     </section>
 
     <section class="card">
-      <h2>Kontrol Semua Bot</h2>
-      <button onclick="command('login', 'all')">Login All</button>
-      <button class="green" onclick="command('fixgens', 'all')">FixGens All</button>
-      <button onclick="command('is-chat', 'all')">IS Chat All</button>
-      <button class="danger" onclick="command('disconnect', 'all')">Disconnect All</button>
+      <h2>Aktivitas Bot</h2>
+      <div id="logs">Belum ada aktivitas.</div>
+      <button class="gray" onclick="refreshLogs()">Refresh Logs</button>
+      <button class="gray" onclick="logout()">Logout</button>
     </section>
 
-    <section class="card">
-      <h2>Aktivitas</h2>
-      <div id="logs">Dashboard berhasil dimuat.</div>
-    </section>
-  </main>
+  </div>
+</main>
 
-  <script>
-    async function refreshStatus() {
+<script>
+  let token = sessionStorage.getItem("dashboardToken");
+
+  const botNames = ["Llief", "Stranders", "Sulie"];
+
+  function showDashboard() {
+    document.getElementById("login-card").classList.add("hidden");
+    document.getElementById("dashboard").classList.remove("hidden");
+    refreshStatus();
+    refreshLogs();
+  }
+
+  function logout() {
+    sessionStorage.removeItem("dashboardToken");
+    token = null;
+    document.getElementById("dashboard").classList.add("hidden");
+    document.getElementById("login-card").classList.remove("hidden");
+  }
+
+  async function api(path, options = {}) {
+    const response = await fetch(path, {
+      ...options,
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${token}`,
+        ...options.headers
+      }
+    });
+
+    if (response.status === 401) {
+      logout();
+      throw new Error("Sesi berakhir. Silakan login kembali.");
+    }
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || "Terjadi kesalahan.");
+    }
+
+    return data;
+  }
+
+  document.getElementById("login-form").addEventListener("submit",
+    async event => {
+      event.preventDefault();
+
+      const password = document.getElementById("password").value;
+      const errorBox = document.getElementById("login-error");
+
       try {
-        const response = await fetch("/api/status");
+        const response = await fetch("/api/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ password })
+        });
+
         const data = await response.json();
 
-        document.getElementById("bot-list").innerHTML =
-          Object.entries(data.bots).map(([name, status]) => `
-            <div class="bot">
-              <strong>${name}</strong>
-              <span class="status">${status}</span>
-            </div>
-          `).join("");
-      } catch {
-        addLog("Gagal mengambil status server.");
+        if (!response.ok) throw new Error(data.error || "Login gagal.");
+
+        token = data.token;
+        sessionStorage.setItem("dashboardToken", token);
+        document.getElementById("password").value = "";
+        errorBox.textContent = "";
+        showDashboard();
+      } catch (error) {
+        errorBox.textContent = error.message;
       }
     }
+  );
 
-    async function command(action, target) {
-      addLog(`Perintah ${action} untuk ${target} belum diaktifkan.`);
+  async function command(action, target) {
+    try {
+      const result = await api("/api/command", {
+        method: "POST",
+        body: JSON.stringify({ action, target })
+      });
+
+      alert(result.message);
+      setTimeout(refreshStatus, 1000);
+      setTimeout(refreshLogs, 1000);
+    } catch (error) {
+      alert(error.message);
     }
+  }
 
-    function addLog(message) {
-      const logs = document.getElementById("logs");
-      logs.textContent += "\n" + new Date().toLocaleTimeString() + " - " + message;
+  async function refreshStatus() {
+    try {
+      const data = await api("/api/status");
+      const list = document.getElementById("bot-list");
+      list.replaceChildren();
+
+      for (const name of botNames) {
+        const bot = data.bots[name];
+
+        const wrapper = document.createElement("div");
+        wrapper.className = "bot";
+
+        const header = document.createElement("div");
+        header.className = "bot-header";
+
+        const title = document.createElement("strong");
+        title.textContent = name;
+
+        const status = document.createElement("span");
+        status.className = "status";
+        status.textContent = bot.status;
+
+        header.append(title, status);
+        wrapper.append(header);
+
+        const actions = [
+          ["Login", "login", ""],
+          ["FixGens", "fixgens", "green"],
+          ["IS Chat", "is-chat", ""],
+          ["Disconnect", "disconnect", "red"]
+        ];
+
+        for (const [label, action, style] of actions) {
+          const button = document.createElement("button");
+          button.textContent = label;
+          if (style) button.classList.add(style);
+          button.addEventListener("click", () => command(action, name));
+          wrapper.append(button);
+        }
+
+        list.append(wrapper);
+      }
+    } catch (error) {
+      console.error(error);
     }
+  }
 
-    refreshStatus();
-    setInterval(refreshStatus, 5000);
-  </script>
+  async function refreshLogs() {
+    try {
+      const data = await api("/api/logs");
+      document.getElementById("logs").textContent =
+        data.logs.join("\n") || "Belum ada aktivitas.";
+    } catch (error) {
+      console.error(error);
+    }
+  }
+
+  if (token) showDashboard();
+
+  // Polling ini menjaga dashboard mendapat trafik saat tab tetap terbuka.
+  setInterval(() => {
+    if (token) {
+      refreshStatus();
+      refreshLogs();
+    }
+  }, 10000);
+</script>
 </body>
 </html>
