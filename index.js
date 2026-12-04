@@ -1,6 +1,6 @@
 
 const express = require("express");
-const mineflayer = require("mineflayer");
+const mineflayer = require("@wp2508/mineflayer");
 
 const app = express();
 app.use(express.json());
