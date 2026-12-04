@@ -119,10 +119,6 @@ bot.on("login", () => {
 bot.on("kicked", (reason) => {
   log(`${username}: KICKED: ${JSON.stringify(reason)}`);
 });
-
-bot.on("end", (reason) => {
-  log(`${username}: END: ${reason}`);
-});
   
   bot.once("spawn", () => {
     states[username].connected = true;
